@@ -88,6 +88,23 @@ describe('logger', () => {
     expect(getLogEntries().at(-1)?.message).toContain('BACKEND TIMEOUT: slow_call');
   });
 
+  it('marks a timeout that fires after the frontend unloaded as stale, not a dead backend', async () => {
+    vi.useFakeTimers();
+    const { callWithTimeout, getLogEntries, markFrontendUnloaded, StaleBackendCallError } = await import('./logger');
+
+    // Decky's install double load: the call goes to a backend that is already shutting down.
+    const promise = callWithTimeout(() => new Promise<string>(() => undefined), 'set_log_level', 25);
+    markFrontendUnloaded();
+    const assertion = expect(promise).rejects.toBeInstanceOf(StaleBackendCallError);
+    await vi.advanceTimersByTimeAsync(30);
+
+    await assertion;
+    const last = getLogEntries().slice(-1)[0];
+    expect(last?.level).toBe('DEBUG');
+    expect(last?.message).toContain('after unload: set_log_level');
+    expect(getLogEntries().some((e) => e.message.includes('Python backend may not be running'))).toBe(false);
+  });
+
   it('swallows backend logging failures so the UI path stays alive', async () => {
     backendLogCallable.mockRejectedValue(new Error('offline'));
     const { getLogCount, logFrontendEvent } = await import('./logger');
