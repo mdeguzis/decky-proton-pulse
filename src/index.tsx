@@ -29,7 +29,7 @@ import { setupStoreTileBadges, teardownStoreTileBadges } from './patches/storeTi
 import { setupLibraryGridBadges, teardownLibraryGridBadges } from './patches/libraryGridBadges';
 import { getSetting, setSetting } from './lib/settings';
 import { NOTIFICATIONS_ENABLED_KEY } from './lib/notify';
-import { logFrontendEvent, callWithTimeout } from './lib/logger';
+import { logFrontendEvent, callWithTimeout, markFrontendUnloaded, StaleBackendCallError } from './lib/logger';
 import { formatVersion } from './lib/formatVersion';
 import { TRANSLATIONS_LOADED } from './lib/translations';
 import { useLanguage, t } from './lib/i18n';
@@ -90,6 +90,7 @@ function Content() {
 
   useEffect(() => {
     void setLogLevelSafe(debugEnabled ? 'DEBUG' : 'INFO').catch((error) => {
+      if (error instanceof StaleBackendCallError) return;
       void logFrontendEvent('ERROR', 'Backend: set_log_level failed', {
         error: error instanceof Error ? error.message : String(error),
       });
@@ -261,6 +262,8 @@ export default definePlugin(() => {
   void logFrontendEvent('INFO', 'Plugin frontend initializing', { translationsLoaded: TRANSLATIONS_LOADED });
 
   void setLogLevelSafe(getSetting('debugEnabled', false) ? 'DEBUG' : 'INFO').catch((error) => {
+    // This frontend was replaced (Decky's install double load); not a dead backend.
+    if (error instanceof StaleBackendCallError) return;
     void logFrontendEvent('ERROR', 'Backend: initial set_log_level failed - Python may not be running', {
       error: error instanceof Error ? error.message : String(error),
     });
@@ -436,6 +439,7 @@ export default definePlugin(() => {
     content: <Content />,
     icon: <BrandGlyph size={20} variant="atom" />,
     onDismount() {
+      markFrontendUnloaded();
       void logFrontendEvent('INFO', 'Plugin frontend unloading');
       unsubCloudPush();
       teardownCloudSync();
