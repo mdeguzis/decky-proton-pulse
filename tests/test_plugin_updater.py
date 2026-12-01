@@ -143,6 +143,9 @@ class TestCheckForUpdate:
         assert result["has_update"] is True
         assert result["zip_url"] == "https://example.com/dev.zip"
         assert "abc1234" in result["latest_version"]
+        # steam-beta builds follow their own tag so they never pull a
+        # stable-only (@decky/ui 4) build
+        assert mock_curl.call_args[0][0].endswith("/releases/tags/steam-beta-build")
 
     @patch("lib.plugin_updater.curl_json")
     def test_developer_channel_no_release(self, mock_curl):

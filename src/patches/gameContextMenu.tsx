@@ -24,15 +24,36 @@ import { selectMenuAppContext } from '../lib/gameContext';
 
 // --- Find Steam's LibraryContextMenu component ---
 
-export const LibraryContextMenu: any = fakeRenderComponent(
-  (Object.values(
-    findModuleByExport(
+// This runs against Steam's bundled code by string match. The Vite-based Steam
+// beta (Decky 4 / @decky/ui 5) renamed and re-bundled its modules, so the
+// lookup may find nothing there. Return null instead of throwing: a throw at
+// import time would stop the whole plugin from loading over one menu entry.
+export function findLibraryContextMenu(): any | null {
+  try {
+    const mod = findModuleByExport(
       (e: Export) => e?.toString && e.toString().includes('().LibraryContextMenu')
-    )
-  ) as any[]).find((sibling: any) =>
-    sibling?.toString().includes('navigator:')
-  ) as FC
-).type;
+    );
+    if (!mod) {
+      void logFrontendEvent('WARNING', 'gameContextMenu: LibraryContextMenu module not found, menu entry disabled', {
+        source: "findModuleByExport('().LibraryContextMenu')",
+      });
+      return null;
+    }
+    const sibling = (Object.values(mod) as any[]).find((s: any) => s?.toString().includes('navigator:'));
+    if (!sibling) {
+      void logFrontendEvent('WARNING', 'gameContextMenu: LibraryContextMenu render sibling not found, menu entry disabled', {
+        source: 'module export containing navigator:', exportCount: Object.keys(mod).length,
+      });
+      return null;
+    }
+    return fakeRenderComponent(sibling as FC).type ?? null;
+  } catch (e) {
+    void logFrontendEvent('WARNING', 'gameContextMenu: LibraryContextMenu lookup threw, menu entry disabled', {
+      reason: String(e),
+    });
+    return null;
+  }
+}
 
 // --- Helpers ---
 
@@ -330,6 +351,9 @@ const patchMenuItems = (
 export function patchGameContextMenu(LibraryContextMenuComponent: any): {
   unpatch(): void;
 } {
+  if (!LibraryContextMenuComponent?.prototype) {
+    return { unpatch: () => { /* nothing was patched */ } };
+  }
   const patches: { outer?: Patch; inner?: Patch; unpatch(): void } = {
     unpatch: () => { /* filled below */ },
   };

@@ -521,13 +521,17 @@ validate_release_readiness() {
 # release flow (no changelog refresh, no version bump, no store submission)
 # because this is a moving target for testing only
 if [[ "$GH_RELEASE" == "dev" ]]; then
-  banner "GitHub Dev Release (rolling 'developer' tag)"
+  # DEV_TAG / DEV_TARGET / DEV_LABEL let the steam-beta branch publish its own
+  # rolling build without replacing the dev branch's developer build.
+  DEV_TAG="${DEV_TAG:-developer}"
+  DEV_TARGET="${DEV_TARGET:-dev}"
+  DEV_LABEL="${DEV_LABEL:-Developer build}"
+  banner "GitHub Dev Release (rolling '${DEV_TAG}' tag)"
   COMMIT_SHA=$(git rev-parse --short HEAD)
-  DEV_TAG="developer"
   # Embed the version the build was cut from so the dev label reads
   # "Developer build (v1.7.5-3d7e659)". The sha stays the last hex run before
   # the close paren so extractDevBuildSha() in the frontend still parses it.
-  DEV_TITLE="Developer build (v${VERSION}-${COMMIT_SHA})"
+  DEV_TITLE="${DEV_LABEL} (v${VERSION}-${COMMIT_SHA})"
 
   # Seed the notes with a brief auto-summary, then let the user edit them
   # in $EDITOR. The 1-line commit body gives a fast jump-off when the dev
@@ -537,7 +541,7 @@ if [[ "$GH_RELEASE" == "dev" ]]; then
   {
     echo "Rolling developer build at commit ${COMMIT_SHA}."
     echo ""
-    echo "Always tracks origin/main HEAD. Pulled automatically by the Proton Pulse plugin's Developer update channel."
+    echo "Always tracks origin/${DEV_TARGET} HEAD. Pulled automatically by the Proton Pulse plugin's Developer update channel."
     echo ""
     echo "## Recent commits"
     echo ""
@@ -564,7 +568,7 @@ if [[ "$GH_RELEASE" == "dev" ]]; then
     --repo mdeguzis/decky-proton-pulse \
     --title "$DEV_TITLE" \
     --notes-file "$DEV_NOTES_FILE" \
-    --target dev \
+    --target "$DEV_TARGET" \
     --prerelease
 
   echo "Done: https://github.com/mdeguzis/decky-proton-pulse/releases/tag/${DEV_TAG}"

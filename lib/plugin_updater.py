@@ -23,6 +23,10 @@ import decky  # type: ignore[import-untyped]
 from .http_client import curl_download, curl_json
 
 GITHUB_REPO = "mdeguzis/decky-proton-pulse"
+# The steam-beta branch builds against @decky/ui 5 (Vite-based Steam beta only),
+# so its Developer channel follows its own rolling tag. A build from the
+# "developer" tag would not load on that client.
+DEV_TAG = "steam-beta-build"
 _RELEASES_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 _ALL_RELEASES_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases?per_page=10"
 _LATEST_COMMIT_ZIP = f"https://github.com/{GITHUB_REPO}/archive/refs/heads/main.zip"
@@ -92,7 +96,7 @@ def check_for_update(current_version: str, channel: str = "release") -> dict[str
             # whenever the commit-sha embedded in the version label differs
             # from what we have locally
             data = curl_json(
-                f"https://api.github.com/repos/{GITHUB_REPO}/releases/tags/developer",
+                f"https://api.github.com/repos/{GITHUB_REPO}/releases/tags/{DEV_TAG}",
                 headers=["Accept: application/vnd.github.v3+json"],
                 timeout=15,
             )
