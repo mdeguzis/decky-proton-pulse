@@ -22,7 +22,7 @@ import { ProtonPulsePage } from './components/Modal';
 import { BrandGlyph } from './components/BrandGlyph';
 import { pageState, dispatchNavigate, rememberReturnPath } from './lib/pageState';
 import type { PageId } from './lib/pageState';
-import { findLibraryContextMenu, patchGameContextMenu } from './patches/gameContextMenu';
+import { patchAnyGameContextMenu } from './patches/gameContextMenu';
 import { setupGamePageBadge } from './patches/gamePageBadge';
 import { setupSearchResultsHint, teardownSearchResultsHint } from './patches/searchResultsHint';
 import { setupStoreTileBadges, teardownStoreTileBadges } from './patches/storeTileBadges';
@@ -421,7 +421,7 @@ export default definePlugin(() => {
   setupSearchResultsHint();
   setupLibraryGridBadges();
   setupStoreTileBadges();
-  const menuPatch = patchGameContextMenu(findLibraryContextMenu());
+  const menuPatch = patchAnyGameContextMenu();
 
   return {
     name: 'Proton Pulse',

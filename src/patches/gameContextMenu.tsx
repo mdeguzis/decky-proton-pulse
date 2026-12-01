@@ -9,6 +9,7 @@ import {
   findInReactTree,
   findInTree,
   findModuleByExport,
+  findVar,
   MenuItem,
   Navigation,
   Patch,
@@ -34,7 +35,9 @@ export function findLibraryContextMenu(): any | null {
       (e: Export) => e?.toString && e.toString().includes('().LibraryContextMenu')
     );
     if (!mod) {
-      void logFrontendEvent('WARNING', 'gameContextMenu: LibraryContextMenu module not found, menu entry disabled', {
+      // Expected on the Vite-based client; patchAnyGameContextMenu falls back
+      // to findViteGameContextMenu, which warns if that fails too.
+      void logFrontendEvent('DEBUG', 'gameContextMenu: legacy LibraryContextMenu module not found, trying Vite lookup', {
         source: "findModuleByExport('().LibraryContextMenu')",
       });
       return null;
@@ -403,4 +406,74 @@ export function patchGameContextMenu(LibraryContextMenuComponent: any): {
   };
 
   return patches;
+}
+
+// --- Vite-based Steam (Decky 4 / @decky/ui 5) ---
+//
+// The new client has no "().LibraryContextMenu" export. The game context menu
+// is a MobX observer class held in a module scope (not exported), rendered as
+// <Menu label>{primary action, favorites, collections, Manage submenu, ...,
+// Properties}</Menu>. MobX swaps render() per instance on first call, so
+// patching prototype.render only catches the first render. BuildManageSubmenu
+// is a plain prototype method render() calls every time, and its return value
+// sits directly in the menu's children, so returning [manage, ...ours] puts
+// the entries right after Manage (before Properties), outside the submenu.
+// Found by method names, not the minified class name, so it survives rebuilds.
+// Verified on Bazzite, Steam public beta + Decky 4.0.0-pre1, 2026-12-01.
+
+export function findViteGameContextMenu(): any | null {
+  try {
+    const cls = findVar(
+      (v: any) =>
+        typeof v === 'function' &&
+        typeof v.prototype?.BuildManageSubmenu === 'function' &&
+        typeof v.prototype?.GetPrimaryActionMenuItem === 'function'
+    );
+    if (!cls) {
+      void logFrontendEvent('WARNING', 'gameContextMenu: Vite game menu class not found, menu entry disabled', {
+        source: 'findVar(prototype.BuildManageSubmenu + GetPrimaryActionMenuItem)',
+      });
+      return null;
+    }
+    return cls;
+  } catch (e) {
+    void logFrontendEvent('WARNING', 'gameContextMenu: Vite game menu lookup threw, menu entry disabled', {
+      reason: String(e),
+    });
+    return null;
+  }
+}
+
+export function patchViteGameContextMenu(menuClass: any): { unpatch(): void } {
+  if (!menuClass?.prototype) {
+    return { unpatch: () => { /* nothing was patched */ } };
+  }
+  const patch = afterPatch(menuClass.prototype, 'BuildManageSubmenu', function (this: any, _args: any[], ret: any) {
+    try {
+      // Multi-select menus act on several games; Proton Pulse is per game.
+      const targets = typeof this?.GetTargetApps === 'function' ? this.GetTargetApps() : null;
+      if (Array.isArray(targets) && targets.length !== 1) return ret;
+      const appid = this?.props?.overview?.appid;
+      const initialAppId = typeof appid === 'number' && appid > 0 ? appid : 0;
+      const items: any[] = [ret];
+      injectMenuItem(items, initialAppId, {
+        source: 'vite:BuildManageSubmenu',
+        launchSource: this?.props?.launchSource ?? null,
+        omitPrimaryAction: !!this?.props?.omitPrimaryAction,
+      });
+      return items;
+    } catch (e) {
+      void logFrontendEvent('WARNING', 'gameContextMenu: Vite menu injection failed', { reason: String(e) });
+      return ret;
+    }
+  });
+  void logFrontendEvent('DEBUG', 'gameContextMenu: patched Vite game menu', { method: 'BuildManageSubmenu' });
+  return { unpatch: () => patch.unpatch() };
+}
+
+/** Patch whichever game context menu this Steam client has. */
+export function patchAnyGameContextMenu(): { unpatch(): void } {
+  const legacy = findLibraryContextMenu();
+  if (legacy) return patchGameContextMenu(legacy);
+  return patchViteGameContextMenu(findViteGameContextMenu());
 }
