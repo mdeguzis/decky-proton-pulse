@@ -93,6 +93,26 @@ export function getLogCount(): number {
 
 const DEFAULT_CALLABLE_TIMEOUT_MS = 10_000; // 10s
 
+// Decky loads a freshly installed plugin, unloads it about a second later and
+// loads it again (two backend logs a second apart, seen on Bazzite
+// 2026-12-01). Calls the first frontend made go to a backend that is already
+// shutting down, so they never answer, and their timeout fired after that
+// frontend was gone and logged "Python backend may not be running" while the
+// new backend was fine. After onDismount a timeout rejects with
+// StaleBackendCallError instead so callers can tell it apart.
+let frontendUnloaded = false;
+
+export function markFrontendUnloaded(): void {
+  frontendUnloaded = true;
+}
+
+export class StaleBackendCallError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'StaleBackendCallError';
+  }
+}
+
 export function callWithTimeout<T>(
   fn: () => Promise<T>,
   name: string,
@@ -103,6 +123,12 @@ export function callWithTimeout<T>(
 
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
+      if (frontendUnloaded) {
+        const stale = `BACKEND TIMEOUT after unload: ${name} (${timeoutMs}ms), ignored; this frontend was replaced`;
+        recordLogEntry({ timestamp: Date.now(), level: 'DEBUG', message: stale });
+        reject(new StaleBackendCallError(stale));
+        return;
+      }
       const msg = `BACKEND TIMEOUT: ${name} did not respond after ${timeoutMs}ms - Python backend may not be running`;
       recordLogEntry({ timestamp: Date.now(), level: 'ERROR', message: msg });
       reject(new Error(msg));
