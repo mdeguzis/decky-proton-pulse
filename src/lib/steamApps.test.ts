@@ -20,6 +20,7 @@ import {
   getSteamAppDetails,
   getSteamAppOverview,
   getSteamPlaytimeForeverMinutes,
+  isProtonDbAppId,
   isSteamShortcutApp,
   resolveAppName,
   setSteamLaunchOptions,
@@ -316,5 +317,21 @@ describe('launch options for Steam games vs shortcuts (#92)', () => {
     expect(getLaunchOptionsFromDetails({ strShortcutExe: '/x', strShortcutLaunchOptions: 'a %command%', strLaunchOptions: 'b' })).toBe('a %command%');
     expect(getLaunchOptionsFromDetails({ strLaunchOptions: '~/lsfg %command%' })).toBe('~/lsfg %command%');
     expect(getLaunchOptionsFromDetails(null)).toBe('');
+  });
+});
+
+describe('isProtonDbAppId', () => {
+  it('accepts real Steam app ids', () => {
+    expect(isProtonDbAppId('1091500')).toBe(true);
+    expect(isProtonDbAppId(570)).toBe(true);
+    expect(isProtonDbAppId(' 220 ')).toBe(true);
+  });
+  it('rejects shortcut ids, 64-bit game ids and junk', () => {
+    expect(isProtonDbAppId('6476522458983249000')).toBe(false);
+    expect(isProtonDbAppId(3_000_000_000)).toBe(false);
+    expect(isProtonDbAppId('0')).toBe(false);
+    expect(isProtonDbAppId('12a')).toBe(false);
+    expect(isProtonDbAppId(null)).toBe(false);
+    expect(isProtonDbAppId(undefined)).toBe(false);
   });
 });

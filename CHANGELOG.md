@@ -4,6 +4,49 @@ All notable changes to Proton Pulse should be recorded here.
 
 ## Unreleased
 
+- Don't report a dead backend for calls from a replaced frontend
+- Batch dependency updates
+- Send plugin writes through the client RPCs with the install secret
+- Add the proton-env-support workflow to main so it can be scheduled (refs proton-pulse-web#564)
+- Refresh proton-env-support.json daily and open a PR for new Proton releases (refs proton-pulse-web#564, refs #135)
+- Deleting a profile keeps the published report and only clears launch options it applied (refs #118, refs #134)
+- List Remove unused versions as bullets, scrolling when long (refs #138)
+- Scope Remove unused to the selected tool, protect latest with auto-update (refs #138)
+- Stop CachyOS auto-update reinstalling on every start (refs #133)
+- Offer a fully unused tool family whole in Remove unused (refs #138)
+- Fit header buttons to their label, rename to Remove unused (refs #138)
+- Clean up unused button in Compatibility Tools (refs #138)
+- Count only installed games in "used by" (refs #133)
+- Don't re-prompt for a restart after Steam has restarted (refs #137)
+- Mark tools installed after Steam started as pending restart (refs #137)
+- Show the Steam restart prompt once per tool (refs #137, refs #92)
+- Prompt to restart Steam after installing a compatibility tool (refs #137, refs #92)
+- Keep the install start time when a run finishes so the Configure dialog sees it complete (refs #92)
+- Install a missing Proton version inside the dialog and apply only once it exists (refs #92)
+- Make the missing-version dialogs usable with a gamepad (refs #92)
+- Show the compat tool and real post-Apply launch options in Launch Preview (refs #92, refs #134)
+- Match report versions to installed tools named with an arch suffix or Valve short name (refs #92)
+- Drop the dead .ModalPosition rules from every modal
+- Add proton-env-support.json and its generator (refs #135)
+- Switch the game's tool through a verified SpecifyCompatTool and stop writing PROTON_VERSION (refs #92, refs #134)
+- Show which games use each tool and prune unused old versions after a latest install (refs #133)
+- Refresh the rolling slot after every install (refs #133)
+- Label Unifideck shortcuts by store instead of Non-Steam (refs #90)
+- Show and apply "Default" Proton reports as Steam's default tool (refs #115)
+- Keep the game page badge clear of PlayCount and Unifideck overlays (refs #90)
+- Switch Steam's compat tool when applying a config (refs #92)
+- Fetch per-game reports from the R2 data host (refs #131)
+- Anti-cheat badge next to the tier (refs #129)
+- Typecheck and check translations on every push
+- Restore Cache Manager clear-all and clear tsc errors
+- Discover locales with fs instead of import.meta.glob
+- Translate the 20 strings that held English in every locale
+- Render every translation function in every locale
+- Fix open security advisories in dev and build tooling
+- Add grouped weekly updates for npm, uv and actions
+- Keep existing version notes and ignore dev build tags (closes #124)
+- Restore v1.15.0 release notes (refs #124)
+
 ## v1.15.0
 
 - Accept Armada, Pocknix, and Android as valid OS entries, letting Retroid Pocket / AYN Odin / AyaNeo Pocket DS and DroidDeck users submit reports (refs mdeguzis/proton-pulse-web#544)
