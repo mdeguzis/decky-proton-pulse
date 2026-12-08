@@ -65,6 +65,19 @@ export function resolveAppName(appId: number, fallback = ''): string {
 // Real Steam app IDs are currently in the low millions.
 export const NON_STEAM_ID_THRESHOLD = 2_000_000_000;
 
+/**
+ * Whether an id can have ProtonDB data: a whole Steam app id below the
+ * non-Steam range. Shortcut ids (>= 2^31) and 64-bit game ids such as
+ * "6476522458983249000" can't, and asking ProtonDB for them only 404s
+ * (Bazzite log, 2026-12-06).
+ */
+export function isProtonDbAppId(appId: string | number | null | undefined): boolean {
+  const text = String(appId ?? '').trim();
+  if (!/^\d{1,10}$/.test(text)) return false;
+  const n = Number(text);
+  return n > 0 && n < NON_STEAM_ID_THRESHOLD;
+}
+
 export function isSteamShortcutApp(appId: number | null | undefined): boolean {
   if (!appId) return false;
   const overview = getSteamAppOverview(appId);

@@ -21,7 +21,7 @@ import {
   countFetch,
   countNoData,
 } from './metrics';
-import { isSteamShortcutApp } from './steamApps';
+import { isProtonDbAppId, isSteamShortcutApp } from './steamApps';
 import { APP_INDEX_URL, YEAR_URL } from './cdnUrls';
 import type { CdnReport, ProtonDBSummary, ProtonRating } from '../types';
 
@@ -254,6 +254,7 @@ async function prefetchGame(appId: string): Promise<boolean> {
     // fetch summary (best effort, dont fail if unavailable)
     let summary: ProtonDBSummary | null = null;
     try {
+      if (!isProtonDbAppId(appId)) throw new Error('not a Steam app id');
       const summaryUrl = SUMMARY_URL.replace('{id}', appId);
       const summaryResp = await fetchNoCors(summaryUrl);
       if (summaryResp.status === 200) {

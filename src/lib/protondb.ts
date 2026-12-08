@@ -16,6 +16,7 @@ import { startDetailedSpan, countFetch, countNoData } from "./metrics";
 import { getUserConfigs } from "./userConfigs";
 import { deriveRating } from "./scoring";
 import { APP_INDEX_URL, YEAR_URL } from "./cdnUrls";
+import { isProtonDbAppId } from "./steamApps";
 
 const SUMMARY_URL =
   "https://www.protondb.com/api/v1/reports/summaries/{id}.json";
@@ -38,9 +39,23 @@ export interface ReportFetchDiagnostics {
   liveSummaryTier: ProtonRating | null;
 }
 
+// Ids already reported as non-Steam, so the badge loops log each one once.
+const skippedSummaryIds = new Set<string>();
+
 export async function getProtonDBSummary(
   appId: string,
 ): Promise<ProtonDBSummary | null> {
+  // Non-Steam shortcuts have no ProtonDB page; don't ask (it only 404s).
+  if (!isProtonDbAppId(appId)) {
+    if (!skippedSummaryIds.has(appId)) {
+      skippedSummaryIds.add(appId);
+      await logFrontendEvent("DEBUG", "ProtonDB summary skipped: not a Steam app id", {
+        appId,
+        reason: "non-Steam shortcut or 64-bit game id",
+      });
+    }
+    return null;
+  }
   // check cache for summary
   const cached = getCached(appId);
   if (cached?.summary) {

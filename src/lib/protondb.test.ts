@@ -103,6 +103,13 @@ const fakeCdnRaw = [
 // --- getProtonDBSummary ---
 
 describe('getProtonDBSummary', () => {
+  it('skips non-Steam shortcut ids without a request', async () => {
+    for (const id of ['6476522458983249000', '3000000000', '0', 'abc', '']) {
+      expect(await getProtonDBSummary(id)).toBeNull();
+    }
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
   it('returns the cached summary without fetching', async () => {
     mockGetCached.mockReturnValue({
       cachedAt: Date.now(),

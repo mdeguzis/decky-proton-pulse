@@ -5,6 +5,7 @@
     "src/components/BrandLogoWide.tsx",
     "src/components/CacheManagerModal.tsx",
     "src/components/CacheStatsModal.tsx",
+    "src/components/CleanupVersionList.tsx",
     "src/components/CompatToolVersionPicker.tsx",
     "src/components/ConfigEditorModal.tsx",
     "src/components/EditReportModal.tsx",
@@ -259,35 +260,35 @@
     },
     {
       "file": "src/components/ConfigEditorModal.tsx",
-      "line": 1007,
+      "line": 1013,
       "column": 52,
       "kind": "string",
       "text": "No game selected. Open a game config first."
     },
     {
       "file": "src/components/ConfigEditorModal.tsx",
-      "line": 1054,
+      "line": 1060,
       "column": 52,
       "kind": "string",
       "text": "No game selected. Open a game config first."
     },
     {
       "file": "src/components/ConfigEditorModal.tsx",
-      "line": 1079,
+      "line": 1085,
       "column": 52,
       "kind": "string",
       "text": "No game selected. Open a game config first."
     },
     {
       "file": "src/components/NativePulseReportModal.tsx",
-      "line": 1198,
+      "line": 1197,
       "column": 85,
       "kind": "jsx",
       "text": "(auto-detected from your Steam playtime)"
     },
     {
       "file": "src/components/NativePulseReportModal.tsx",
-      "line": 1231,
+      "line": 1230,
       "column": 13,
       "kind": "jsx",
       "text": "Save draft"
@@ -308,36 +309,36 @@
     },
     {
       "file": "src/components/ScoringGuideModal.tsx",
-      "line": 116,
+      "line": 115,
       "column": 108,
       "kind": "jsx",
       "text": "Report Score Tiers"
     },
     {
       "file": "src/components/tabs/ManageTab.tsx",
-      "line": 811,
+      "line": 800,
       "column": 29,
       "kind": "string",
       "text": "This profile is currently applied to Steam launch options"
     },
     {
       "file": "src/components/tabs/ManageTab.tsx",
-      "line": 813,
+      "line": 802,
       "column": 23,
       "kind": "jsx",
       "text": "Active"
     },
     {
       "file": "src/components/tabs/SettingsTab.tsx",
-      "line": 286,
-      "column": 61,
+      "line": 347,
+      "column": 72,
       "kind": "jsx",
       "text": "Could not load details:"
     },
     {
       "file": "src/components/tabs/SettingsTab.tsx",
-      "line": 288,
-      "column": 61,
+      "line": 351,
+      "column": 72,
       "kind": "jsx",
       "text": "Loading..."
     }
