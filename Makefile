@@ -67,7 +67,7 @@ ifneq ($(wildcard $(BREW_NODE)/node),)
   PNPM := $(shell command -v pnpm 2>/dev/null || echo "npx pnpm")
 endif
 
-.PHONY: default help build install watch test coverage coverage-diff test-ts test-py typecheck sync-translations check-translations check-ui-strings translate setup setup-termux-ssh ensure-mise setup-remote-dev deploy deploy-local deploy-reload deploy-reload-local build-and-deploy build-and-deploy-local clean \
+.PHONY: default help build install watch test coverage coverage-diff test-ts test-py typecheck sync-translations check-translations check-ui-strings translate setup setup-termux-ssh ensure-mise setup-remote-dev deploy deploy-local deploy-reload deploy-reload-local build-and-deploy build-and-deploy-local clean deploy-decky deploy-rsync \
         logs get-logs get-cef-capture take-screenshot take-video publish-screenshots-wiki take-screenshot-wiki \
         package release github-release github-pre-release github-dev-release \
         capture-project-screenshots \
@@ -109,9 +109,11 @@ help:
 	@printf "  %-27s %s\n" "setup-termux-ssh" "Install and start sshd on Termux (port 8022)"
 	@printf "  %-27s %s\n" "" "Sets password, generates host keys, prints connect instructions"
 	@printf "  %-27s %s\n" "setup-remote-dev" "Bootstrap Deck sudoers + CEF/live-reload helpers over SSH"
-	@printf "  %-27s %s\n" "deploy" "Build and deploy to Steam Deck (requires DECK_IP)"
+	@printf "  %-27s %s\n" "deploy" "Build and install on the Deck via Decky's installer (requires DECK_IP)"
 	@printf "  %-27s %s\n" "deploy-local" "Force a local deploy without using DECK_IP/default remote host"
 	@printf "  %-27s %s\n" "deploy-reload" "Build, deploy, then restart plugin_loader (requires DECK_IP)"
+	@printf "  %-27s %s\n" "deploy-decky" "Same as deploy; URL=<zip> installs a published build, FORCE=1 while a game runs"
+	@printf "  %-27s %s\n" "deploy-rsync" "Old deploy: copy via scripts/deploy.sh (needs passwordless sudo)"
 	@printf "  %-27s %s\n" "deploy-reload-local" "Force a local deploy, then local plugin_loader restart"
 	@printf "  %-27s %s\n" "build-and-deploy" "Clean, test, build, and deploy (requires DECK_IP)"
 	@printf "  %-27s %s\n" "build-and-deploy-local" "Force a local clean/test/build/deploy flow"
@@ -324,16 +326,27 @@ setup-termux-ssh:
 	echo "To stop sshd later: pkill sshd"; \
 	echo "To auto-start on Termux boot, add 'sshd' to ~/.bashrc"
 
-deploy: build
+# make deploy installs through Decky Loader's own installer (deploy-decky).
+# deploy-rsync is the old path: rsync into the plugins dir with sudo.
+deploy: deploy-decky
+
+deploy-rsync: build
 	bash scripts/deploy.sh --skip-build --target $(TARGET) $(if $(DECK_IP),--deck-ip $(DECK_IP),) --deck-user $(DECK_USER)
 
 deploy-local:
-	@$(MAKE) deploy DECK_IP=local
+	@$(MAKE) deploy-rsync DECK_IP=local
 
 deploy-reload: deploy reload
 
 deploy-reload-local:
-	@$(MAKE) deploy-reload DECK_IP=local
+	@$(MAKE) deploy-rsync reload DECK_IP=local
+
+# Install through Decky Loader's own installer over Steam's debugger: no sudo
+# needed. URL=<zip url> installs a published build; FORCE=1 installs even
+# while a game is running. See scripts/decky_install.py.
+deploy-decky: $(if $(URL),,build)
+	$(call require_deck_ip)
+	URL="$(URL)" FORCE="$(FORCE)" bash scripts/deploy-decky.sh $(DECK_USER)@$(DECK_IP)
 
 build-and-deploy: clean test build
 	bash scripts/deploy.sh --skip-build --target $(TARGET) $(if $(DECK_IP),--deck-ip $(DECK_IP),) --deck-user $(DECK_USER)
