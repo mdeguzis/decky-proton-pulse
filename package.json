@@ -35,7 +35,7 @@
     "@types/react": "19.1.1",
     "@types/react-dom": "19.1.1",
     "@types/webpack": "^5.28.5",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^4.1.12",
     "danger": "^13.0.10",
     "jsdom": "^30.1.2",
     "rollup": "^4.64.6",
