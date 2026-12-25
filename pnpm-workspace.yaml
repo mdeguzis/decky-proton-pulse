@@ -18,5 +18,11 @@ peerDependencyRules:
 # danger (Translation coverage CI check) pins undici 6.x below the fixes for
 # GHSA-35p6-xmwp-9g52, GHSA-r53p-7pc4-xj5r and related advisories. Same major,
 # so lifting it is safe. Drop this once danger ships a patched undici.
+#
+# @decky/rollup pins @rollup/plugin-commonjs 26, whose glob 10 pulls minimatch
+# 9.x; the fix for its ReDoS advisories only landed in 11.0.8. It's a build-time
+# dependency and the bundle is byte-identical with the override (checked
+# 2026-12-25). Drop this once @decky/rollup moves to a newer commonjs plugin.
 overrides:
   undici@6: ^6.28.1
+  minimatch@9: ^11.0.8
